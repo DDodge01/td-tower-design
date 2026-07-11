@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2D 타워 디펜스 - 타워 데이터 & 시뮬레이터</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Mermaid.js for rendering diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+  </script>
+</head>
+<body>
+  <div class="glow-bg"></div>
+  <div class="container">
+    
+    <!-- Header -->
+    <header class="main-header">
+      <div class="logo-area">
+        <span class="badge">DESIGN DOC & INTERACTIVE SIMULATOR</span>
+        <h1>2D 타워 디펜스 <span>타워 기획 & 시뮬레이터</span></h1>
+      </div>
+      <div class="header-meta">
+        <span class="status-dot green"></span>
+        <span class="version-tag">v1.1.0 (Developer Ready)</span>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      
+      <!-- Left Column: Interactive Simulator -->
+      <section class="simulator-panel panel">
+        <div class="panel-header">
+          <div class="panel-icon">🕹️</div>
+          <h2>타워 & 전투 시뮬레이터</h2>
+        </div>
+        <p class="panel-subtitle">코어를 장착하고 몬스터 방어력 조절을 통해 실제 피해량 및 타겟 전환 메커니즘을 테스트하세요.</p>
+
+        <!-- Tower Visual & Core Slots -->
+        <div class="tower-preview-card">
+          <!-- Range overlay overlay on visual representation -->
+          <div class="range-indicator-ring" id="range-ring"></div>
+          <div class="tower-image-container">
+            <img id="tower-img" src="tower.png" alt="Basic Tower Mockup" class="tower-image">
+            <div class="scanner-line"></div>
+            <!-- Hologram Effect Ring -->
+            <div class="hologram-ring"></div>
+          </div>
+          
+          <!-- Core Slots Area -->
+          <div class="core-slots-section">
+            <h3>코어 강화 슬롯 <span class="slot-count">(3 슬롯)</span></h3>
+            <div class="slots-container">
+              <div class="core-slot" data-slot-id="0">
+                <div class="slot-inner">
+                  <div class="plus-icon">+</div>
+                  <span class="slot-label">SLOT 01</span>
+                </div>
+              </div>
+              <div class="core-slot" data-slot-id="1">
+                <div class="slot-inner">
+                  <div class="plus-icon">+</div>
+                  <span class="slot-label">SLOT 02</span>
+                </div>
+              </div>
+              <div class="core-slot" data-slot-id="2">
+                <div class="slot-inner">
+                  <div class="plus-icon">+</div>
+                  <span class="slot-label">SLOT 03</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Stats display -->
+        <div class="stats-card">
+          <div class="stats-header-row">
+            <h3>기본 타워 실시간 능력치</h3>
+            <div class="pen-control-group">
+              <label for="input-pen">임시 관통력 추가:</label>
+              <input type="number" id="input-pen" value="0" min="0" max="100">
+            </div>
+          </div>
+          <div class="stats-list">
+            
+            <div class="stat-row" id="stat-atk">
+              <div class="stat-info">
+                <span class="stat-name">공격력 (Attack Power)</span>
+                <span class="stat-value">15 <span class="bonus-val"></span></span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 30%"></div>
+              </div>
+            </div>
+
+            <div class="stat-row" id="stat-spd">
+              <div class="stat-info">
+                <span class="stat-name">공격 속도 (Attack Speed)</span>
+                <span class="stat-value">1.2 <span class="bonus-val"></span></span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 40%"></div>
+              </div>
+            </div>
+
+            <div class="stat-row" id="stat-rng">
+              <div class="stat-info">
+                <span class="stat-name">사거리 (Attack Range)</span>
+                <span class="stat-value">150 <span class="bonus-val"></span></span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="stat-row" id="stat-area">
+              <div class="stat-info">
+                <span class="stat-name">타격 범위 (Target Limit)</span>
+                <span class="stat-value text-cyan">단일 대상</span>
+              </div>
+              <div class="progress-bar-container static">
+                <div class="progress-bar active" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <div class="stat-row" id="stat-pen">
+              <div class="stat-info">
+                <span class="stat-name">방어구 관통력 (Armor Pen.)</span>
+                <span class="stat-value" id="pen-display-val">0 <span class="bonus-val"></span></span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 0%"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Combat Simulator Panel -->
+        <div class="combat-card">
+          <h3>데미지 & 타겟 전투 테스트</h3>
+          
+          <div class="combat-grid">
+            <div class="monster-settings">
+              <div class="input-group">
+                <label>몬스터 방어력 (DEF)</label>
+                <div class="range-with-val">
+                  <input type="range" id="monster-def-slider" min="0" max="25" value="5">
+                  <span id="monster-def-val">5</span>
+                </div>
+              </div>
+              
+              <div class="input-group">
+                <label>몬스터 최초 위치(거리)</label>
+                <div class="range-with-val">
+                  <input type="range" id="monster-dist-slider" min="50" max="250" value="200">
+                  <span id="monster-dist-val">200px</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Monster Status Display -->
+            <div class="monster-preview-box" id="monster-box">
+              <div class="monster-sprite">👾</div>
+              <div class="monster-meta">
+                <span class="monster-name">실험용 몬스터</span>
+                <span class="monster-status-label" id="monster-dist-status">사거리 밖</span>
+              </div>
+              <div class="monster-hp-container">
+                <div class="hp-bar" id="monster-hp-bar" style="width: 100%"></div>
+                <span class="hp-text" id="monster-hp-text">50 / 50</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Combat Interactive Logs & Actions -->
+          <div class="combat-actions">
+            <button id="btn-fire" class="btn btn-primary btn-glow-red">
+              💥 타워 수동 단발 공격
+            </button>
+            <button id="btn-auto-attack" class="btn btn-secondary">
+              🔄 자동 공격 토글 : OFF
+            </button>
+          </div>
+          
+          <div class="damage-formula-calc">
+            <span class="formula-title">실시간 데미지 계산식:</span>
+            <div class="formula-box">
+              <span id="calc-atk">15</span> (공격력) - Max(0, <span id="calc-def">5</span> (방어력) - <span id="calc-pen">0</span> (관통력)) = 
+              <span class="final-dmg-text" id="calc-result">10</span> Damage!
+            </div>
+          </div>
+        </div>
+
+        <!-- Energy Controller -->
+        <div class="energy-card">
+          <div class="energy-header">
+            <h3>인게임 에너지 시스템</h3>
+            <div class="energy-display">
+              <span class="energy-icon">⚡</span>
+              <span id="energy-count" class="energy-count-val">3</span>
+            </div>
+          </div>
+          
+          <div class="monster-kill-tracker">
+            <div class="tracker-info">
+              <span>누적 몬스터 처치 수 (에너지 획득용)</span>
+              <span id="kill-count-text">0 / 5 마리</span>
+            </div>
+            <div class="tracker-bar">
+              <div id="kill-progress" class="tracker-progress" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="energy-actions">
+            <button id="btn-kill-monster" class="btn btn-secondary">
+              <span class="btn-icon">👾</span> 강제 1마리 처치
+            </button>
+            <button id="btn-build-tower" class="btn btn-secondary">
+              <span class="btn-icon">🗼</span> 타워 설치 (소모: 1⚡)
+            </button>
+          </div>
+          
+          <div class="simulation-log" id="sim-log">
+            <div class="log-item system">시뮬레이터가 정상 구동되었습니다.</div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Specs & Documentation -->
+      <section class="docs-panel panel">
+        <div class="panel-header">
+          <div class="panel-icon">📄</div>
+          <h2>기획 및 시스템 명세서</h2>
+        </div>
+        
+        <!-- Tab Navigation -->
+        <nav class="docs-tabs">
+          <button class="tab-btn active" data-tab="tab-all">전체 문서</button>
+          <button class="tab-btn" data-tab="tab-tower">1. 타워 설정</button>
+          <button class="tab-btn" data-tab="tab-core">2. 코어 시스템</button>
+          <button class="tab-btn" data-tab="tab-combat">3. 전투 및 타겟팅</button>
+          <button class="tab-btn" data-tab="tab-energy">4. 에너지 시스템</button>
+        </nav>
+
+        <!-- Tab Contents -->
+        <div class="tab-content-wrapper">
+          
+          <!-- TAB: ALL -->
+          <div class="tab-content active" id="tab-all">
+            <article class="markdown-body">
+              <h1>2D 타워 디펜스 타워 데이터 및 시스템 기획서</h1>
+              <p class="lead">본 문서는 프로그래머가 게임 내 타워의 수치, 코어 구조, 전투 판정 및 에너지 루프를 쉽게 구현하도록 정리한 개발용 명세서입니다.</p>
+              
+              <hr>
+
+              <h2>1. 기본 타워 설정</h2>
+              <p>기초 테스트를 위해 게임 내 타워는 우선 <strong>기본 타워 1종</strong>으로 통일하여 세팅합니다.</p>
+              <ul>
+                <li><strong>타워 기본 능력치:</strong> 공격력(15), 공격 속도(1.2), 사거리(150), 타격 범위(단일), 방어구 관통력(0)</li>
+              </ul>
+              
+              <h2>2. 코어 장착 및 강화 시스템</h2>
+              <p>기본 타워에 추가 코어를 장착하여 능력치를 강화하는 시스템입니다.</p>
+              <ul>
+                <li>타워 1개당 최대 <strong>3개의 코어 슬롯</strong>이 존재하며 상세 정보 UI에 출력됩니다.</li>
+                <li>프로토타입 버전에서는 <strong>공격력, 공격 속도, 사거리</strong>를 증가시키는 3가지 코어를 지원합니다.</li>
+              </ul>
+
+              <h2>3. 전투 및 타겟팅 규칙 (추가 설정)</h2>
+              <p>방어력 경감 연산, 사거리 탐지, 사거리 내 이탈에 따른 즉시 타겟팅 교체 메커니즘을 정의합니다.</p>
+              <ul>
+                <li><strong>데미지 감쇄:</strong> 몬스터 방어력 1당 1의 데미지를 줄이며, 방어구 관통력 1당 몬스터 방어력 1을 무시합니다. (합연산)</li>
+                <li><strong>탑뷰 사거리 판정:</strong> 타워 중심 기준 원형 반경으로 거리를 산출하여 사거리를 측정합니다.</li>
+                <li><strong>타겟팅 우선순위:</strong> 사거리 내 <strong>가장 앞서 있는 적</strong>을 우선 타격합니다. 공격 시전 선/후 딜레이가 없으므로 사거리 이탈 즉시 다음 유효 타겟을 사격합니다.</li>
+              </ul>
+
+              <h2>4. 인게임 에너지 시스템</h2>
+              <p>타워 배치 및 차후 코어 조작에 사용되는 인게임 주요 재화 자원입니다.</p>
+              <ul>
+                <li>시작 시 기본 에너지 <strong>3개</strong>를 지급합니다.</li>
+                <li>적 유닛 <strong>5마리 처치 시마다 에너지 1개</strong>가 자동으로 획득됩니다.</li>
+                <li>타워 1개 설치 시 <strong>1 에너지</strong>가 즉각 차감됩니다.</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- TAB: TOWER SPECS -->
+          <div class="tab-content" id="tab-tower">
+            <article class="markdown-body">
+              <h2>1. 기본 타워 설정 (Basic Tower Specs)</h2>
+              <p>모든 수치는 코드 내에서 수정 및 확장이 용이하도록 구성합니다.</p>
+              
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>능력치 항목</th>
+                      <th>설정 값</th>
+                      <th>구현 시 참고사항</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>타워 이름</strong></td>
+                      <td>기본 타워 (Basic Tower)</td>
+                      <td>UI 표시명</td>
+                    </tr>
+                    <tr>
+                      <td><strong>공격력 (Attack Power)</strong></td>
+                      <td><code class="high-val">15</code></td>
+                      <td>투사체가 적에게 가하는 기본 피해량</td>
+                    </tr>
+                    <tr>
+                      <td><strong>공격 속도 (Attack Speed)</strong></td>
+                      <td><code class="high-val">1.2 회/초</code></td>
+                      <td>공격 쿨타임 주기 = <code>1 / 공격속도</code> (약 0.83초)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>사거리 (Range)</strong></td>
+                      <td><code class="high-val">150 px</code></td>
+                      <td>타워 중심 기준 구체 콜라이더 혹은 감지 영역 반경</td>
+                    </tr>
+                    <tr>
+                      <td><strong>타격 범위 (Target Limit)</strong></td>
+                      <td><code>단일 대상</code></td>
+                      <td>공격 범위 내의 가장 앞선 적(First Target)을 타격</td>
+                    </tr>
+                    <tr>
+                      <td><strong>방어구 관통력 (Armor Pen.)</strong></td>
+                      <td><code>0</code></td>
+                      <td>수치 1당 적의 방어력 1 무시 (합연산 적용)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <!-- TAB: CORE SYSTEM -->
+          <div class="tab-content" id="tab-core">
+            <article class="markdown-body">
+              <h2>2. 코어 시스템 (Core Slot System)</h2>
+              <p>상세 정보창에서 3개 슬롯을 노출하고, 코어를 커스터마이징하여 장착할 수 있도록 합니다.</p>
+              
+              <h3>2.1. 코어 슬롯 UI 구조</h3>
+              <div class="mermaid-diagram-container">
+                <div class="mermaid">
+                  graph TD
+                      subgraph TowerDetail["타워 상세 정보 (Tower Detail)"]
+                          direction TB
+                          A["타워 기본 수치 (ATK / SPD / RNG)"]
+                          B["코어 슬롯 목록 (Core Slots)"]
+                          A --> B
+                          subgraph CoreSlots["3개의 장착 슬롯"]
+                              direction LR
+                              S1["슬롯 1 [공격력]"]
+                              S2["슬롯 2 [공격속도]"]
+                              S3["슬롯 3 [사거리]"]
+                          end
+                          B --> CoreSlots
+                      end
+                </div>
+              </div>
+
+              <h3>2.2. 지원 예정 코어 정의</h3>
+              <div class="card-grid">
+                <div class="spec-card-mini atk">
+                  <h4>공격력 코어</h4>
+                  <p>공격력 증가 버프 적용</p>
+                  <span class="core-effect">+10 ATK</span>
+                </div>
+                <div class="spec-card-mini spd">
+                  <h4>공격 속도 코어</h4>
+                  <p>공격 주기를 단축</p>
+                  <span class="core-effect">+0.3 SPD</span>
+                </div>
+                <div class="spec-card-mini rng">
+                  <h4>사거리 코어</h4>
+                  <p>투사체 사거리 확장</p>
+                  <span class="core-effect">+40 RNG</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- TAB: COMBAT -->
+          <div class="tab-content" id="tab-combat">
+            <article class="markdown-body">
+              <h2>3. 전투 및 타겟팅 규칙 (Battle & Targeting)</h2>
+              <p>타워 공격 시의 데미지 처리 프로세스 및 적 인지, 타겟 해제/전환 AI 상세 로직입니다.</p>
+
+              <h3>3.1. 데미지 계산 방식</h3>
+              <p>몬스터 방어력 감쇄 연산과 타워 방어구 관통력의 상쇄 연산은 <strong>합연산</strong>으로 처리합니다.</p>
+              <div class="formula-highlight">
+                <strong>피해량 = Max(0, 공격력 - Max(0, 방어력 - 관통력))</strong>
+              </div>
+              <ul>
+                <li><strong>몬스터 방어력:</strong> 방어력 1당 받는 데미지 1 차감</li>
+                <li><strong>방어구 관통력:</strong> 관통력 1당 몬스터 방어력을 1 무시</li>
+              </ul>
+
+              <h3>3.2. 탑뷰 중심거리 판정</h3>
+              <p>타워와 몬스터 중심 간의 거리를 계산하여 유효 범위(사거리)를 산출합니다.</p>
+              <p><code>Distance = sqrt((Tower.x - Enemy.x)^2 + (Tower.y - Enemy.y)^2)</code> 이며 <code>Distance &lt;= Tower.Range</code> 일 때 공격할 수 있습니다.</p>
+
+              <h3>3.3. 타겟팅 최우선 순위 및 이탈 규칙</h3>
+              <ul>
+                <li><strong>First Target 방식:</strong> 사거리 내에 존재하는 몬스터들 중, 몬스터 경로 상에서 <strong>가장 진행도가 높은(가장 앞서 나간) 적</strong>을 타겟팅합니다.</li>
+                <li><strong>즉시 타겟 전환:</strong> 타워는 선/후 딜레이가 없는 즉발형 투사체를 가집니다. 만약 현재 공격 중인 대상이 <strong>사거리를 벗어나거나 사망</strong>하는 경우, 프레임 지연 없이 사거리 내의 <strong>다음 우선순위 타겟으로 즉시 전환</strong>하여 끊김 없이 사격합니다. (이탈 도중의 캔슬 등 복잡한 프레임 예외 없음)</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- TAB: ENERGY SYSTEM -->
+          <div class="tab-content" id="tab-energy">
+            <article class="markdown-body">
+              <h2>4. 인게임 에너지 시스템 (Energy System)</h2>
+              <p>인게임 자원 관리 흐름 루프 규칙입니다.</p>
+              
+              <h3>4.1. 에너지 획득 루프</h3>
+              <div class="flow-container">
+                <div class="flow-step">
+                  <div class="flow-num">1</div>
+                  <p><strong>초기화</strong><br>기본 에너지 <code>3</code>개 자동 충전</p>
+                </div>
+                <div class="flow-arrow">➡️</div>
+                <div class="flow-step">
+                  <div class="flow-num">2</div>
+                  <p><strong>처치 이벤트</strong><br>몬스터 <code>5마리</code> 처치 누적</p>
+                </div>
+                <div class="flow-arrow">➡️</div>
+                <div class="flow-step">
+                  <div class="flow-num">3</div>
+                  <p><strong>에너지 생성</strong><br>에너지 <code>1</code>개 추가 충전</p>
+                </div>
+              </div>
+
+              <h3>4.2. 에너지 소모처 정의</h3>
+              <ul>
+                <li><strong>타워 설치 (Spawn Tower):</strong> 맵 배치 시 <strong>에너지 1</strong> 소모.</li>
+                <li><strong>코어 강화 및 코어 조합:</strong> 차후 기획 확장을 위해 소모 변수로 설계.</li>
+              </ul>
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Modal for Selecting Cores -->
+  <div class="modal" id="core-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>코어 선택 및 장착</h3>
+        <button id="modal-close-btn" class="modal-close">&times;</button>
+      </div>
+      <p class="modal-desc">선택한 슬롯에 장착할 코어의 종류를 결정하세요.</p>
+      <div class="core-options">
+        <button class="core-opt-btn core-atk" data-core-type="atk">
+          <div class="core-opt-icon">⚔️</div>
+          <div class="core-opt-info">
+            <h4>공격력 코어</h4>
+            <p>공격력 +10</p>
+          </div>
+        </button>
+        <button class="core-opt-btn core-spd" data-core-type="spd">
+          <div class="core-opt-icon">⚡</div>
+          <div class="core-opt-info">
+            <h4>공격 속도 코어</h4>
+            <p>공격 속도 +0.3</p>
+          </div>
+        </button>
+        <button class="core-opt-btn core-rng" data-core-type="rng">
+          <div class="core-opt-icon">🎯</div>
+          <div class="core-opt-info">
+            <h4>사거리 코어</h4>
+            <p>공격 사거리 +40</p>
+          </div>
+        </button>
+        <button class="core-opt-btn core-none" data-core-type="none">
+          <div class="core-opt-icon">🚫</div>
+          <div class="core-opt-info">
+            <h4>장착 해제</h4>
+            <p>코어 슬롯을 비웁니다</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
